@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Catcake | Gestão de Confeitaria</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{
+  --bg:#f5f2ef; --card:#fff; --text:#292321; --muted:#766b66;
+  --accent:#9b5b43; --accent2:#6f4032; --green:#3f8464; --red:#c45252;
+  --border:#e7ddd7; --shadow:0 10px 30px rgba(48,34,27,.07);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,Arial,sans-serif;background:var(--bg);color:var(--text)}
+
+/* layout */
+.app{display:flex;min-height:100vh}
+.sidebar{width:240px;background:#2e2421;color:#fff;padding:24px 16px;position:fixed;height:100vh}
+.logo{font-size:22px;font-weight:800;padding:8px 10px 28px}
+.logo span{color:#e9aa88}
+.nav button{display:block;width:100%;padding:13px 14px;margin:4px 0;border:0;background:transparent;color:#d9ceca;text-align:left;border-radius:10px;cursor:pointer;font-size:14px;transition:background .15s ease}
+.nav button:hover,.nav button.active{background:#493833;color:#fff}
+.main{margin-left:240px;width:calc(100% - 240px);padding:28px;max-width:1500px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}
+.top h1{margin:0;font-size:30px;letter-spacing:-.5px}
+.top p{margin:5px 0;color:var(--muted)}
+
+/* pages & cards */
+.page{display:none}
+.page.active{display:block}
+.grid{display:grid;gap:16px}
+.kpis{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:20px;box-shadow:var(--shadow)}
+.card h3{margin:0 0 16px}
+.kpi-label{color:var(--muted);font-size:13px}
+.kpi-value{font-size:27px;font-weight:800;margin-top:9px;letter-spacing:-.5px}
+.green{color:var(--green)}
+.red{color:var(--red)}
+.two{grid-template-columns:2fr 1fr;margin-top:16px}
+.three{grid-template-columns:repeat(3,1fr);margin-top:16px}
+.metrics{grid-template-columns:repeat(4,1fr);margin-top:16px}
+.metric-note{font-size:11px;color:var(--muted);margin-top:5px}
+.progress{height:8px;background:#eee5df;border-radius:99px;overflow:hidden;margin-top:10px}
+.progress>div{height:100%;background:var(--accent);border-radius:99px;transition:width .2s ease}
+.chartbox{height:310px}
+
+/* forms */
+.formgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+label{font-size:12px;color:var(--muted);display:block;margin-bottom:5px}
+input,select{width:100%;padding:11px;border:1px solid var(--border);border-radius:9px;background:#fff;font:inherit;color:inherit}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button.primary{background:var(--accent);color:#fff;border:0;border-radius:9px;padding:11px 16px;cursor:pointer;font-weight:700;transition:background .15s ease}
+button.primary:hover{background:var(--accent2)}
+.actions{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+
+/* tables */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:12px 8px;border-bottom:1px solid var(--border)}
+th{color:var(--muted);font-weight:600}
+.empty{text-align:center;color:var(--muted);padding:25px}
+.badge{padding:4px 8px;border-radius:99px;font-size:11px;background:#f2e8e2}
+tbody button{background:transparent;border:0;cursor:pointer;font-size:14px;border-radius:6px;padding:4px 6px}
+tbody button:hover{background:#f2e8e2}
+
+/* responsive */
+@media(max-width:900px){
+  .sidebar{width:72px}
+  .logo{font-size:0}
+  .logo:first-letter{font-size:24px}
+  .nav button{font-size:0;text-align:center}
+  .nav button::first-letter{font-size:18px}
+  .main{margin-left:72px;width:calc(100% - 72px);padding:18px}
+  .kpis,.two,.three,.formgrid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:600px){
+  .kpis,.two,.three,.formgrid{grid-template-columns:1fr}
+  .main{padding:12px}
+  .top{align-items:flex-start;gap:10px}
+}
+@media(prefers-reduced-motion:reduce){
+  *{transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="logo">🍰 <span>Cat</span>cake<div style="font-size:11px;color:#a99b95;font-weight:500;margin-top:7px;letter-spacing:.4px">GESTÃO DE CONFEITARIA</div></div>
+  <nav class="nav">
+    <button data-page="dashboard" class="active" onclick="showPage('dashboard')">📊 Dashboard</button>
+    <button data-page="entradas" onclick="showPage('entradas')">💰 Entradas</button>
+    <button data-page="saidas" onclick="showPage('saidas')">💸 Saídas</button>
+    <button data-page="produtos" onclick="showPage('produtos')">🎂 Produtos</button>
+    <button data-page="perdas" onclick="showPage('perdas')">📉 Perdas</button>
+    <button data-page="estoque" onclick="showPage('estoque')">📦 Estoque</button>
+    <button data-page="divisao" onclick="showPage('divisao')">🤝 Divisão de lucro</button>
+    <button data-page="relatorios" onclick="showPage('relatorios')">📈 Relatórios</button>
+  </nav>
+</aside>
+
+<main class="main">
+<section id="dashboard" class="page active">
+<div class="top"><div><h1>Dashboard</h1><p>Visão geral da Catcake • controle financeiro e vendas</p></div><button class="primary" onclick="showPage('entradas')">+ Nova venda</button></div>
+<div class="grid kpis">
+<div class="card"><div class="kpi-label">Faturamento</div><div class="kpi-value" id="kFaturamento">R$ 0,00</div></div>
+<div class="card"><div class="kpi-label">Despesas</div><div class="kpi-value red" id="kDespesas">R$ 0,00</div></div>
+<div class="card"><div class="kpi-label">Lucro líquido</div><div class="kpi-value green" id="kLucro">R$ 0,00</div></div>
+<div class="card"><div class="kpi-label">Perdas</div><div class="kpi-value red" id="kPerdas">R$ 0,00</div></div>
+</div>
+<div class="grid two">
+<div class="card"><h3>Faturamento x Despesas</h3><div class="chartbox"><canvas id="financeChart"></canvas></div></div>
+<div class="card"><h3>Produtos vendidos</h3><div class="chartbox"><canvas id="productsChart"></canvas></div></div>
+</div>
+<div class="grid three">
+<div class="card"><h3>Vendas</h3><div class="kpi-value" id="kVendas">0</div><div class="kpi-label">pedidos registrados</div></div>
+<div class="card"><h3>Ticket médio</h3><div class="kpi-value" id="kTicket">R$ 0,00</div><div class="kpi-label">por venda</div></div>
+<div class="card"><h3>Margem líquida</h3><div class="kpi-value green" id="kMargem">0%</div><div class="kpi-label">lucro / faturamento</div></div>
+</div>
+<div class="grid metrics">
+<div class="card"><div class="kpi-label">Lucro bruto</div><div class="kpi-value green" id="kLucroBruto">R$ 0,00</div><div class="metric-note">vendas − custo dos produtos</div></div>
+<div class="card"><div class="kpi-label">Custo por bolo</div><div class="kpi-value" id="kCustoBolo">R$ 0,00</div><div class="metric-note">média ponderada</div></div>
+<div class="card"><div class="kpi-label">Produto mais lucrativo</div><div class="kpi-value" style="font-size:19px" id="kMaisLucrativo">—</div><div class="metric-note" id="kMaisLucrativoSub">—</div></div>
+<div class="card"><div class="kpi-label">Produto mais vendido</div><div class="kpi-value" style="font-size:19px" id="kMaisVendido">—</div><div class="metric-note" id="kMaisVendidoSub">—</div></div>
+</div>
+<div class="grid three">
+<div class="card"><div class="kpi-label">Ponto de equilíbrio</div><div class="kpi-value" id="kPontoEquilibrio">—</div><div class="metric-note">vendas necessárias para cobrir despesas fixas</div></div>
+<div class="card"><div class="kpi-label">Previsão de faturamento</div><div class="kpi-value" id="kPrevisao">R$ 0,00</div><div class="metric-note">projeção do mês atual</div></div>
+<div class="card"><div class="kpi-label">Total de perdas</div><div class="kpi-value red" id="kTotalPerdas">R$ 0,00</div><div class="metric-note" id="kPercentPerdas">0% do faturamento</div></div>
+</div>
+<div class="card" style="margin-top:16px">
+<h3>Meta mensal</h3>
+<div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
+<div style="min-width:220px"><label for="metaMensal">Meta de faturamento</label><input id="metaMensal" type="number" step=".01" min="0" placeholder="Ex.: 5000"></div>
+<div style="flex:1;min-width:240px"><div class="metric-note" id="metaTexto">Defina uma meta para acompanhar o progresso.</div><div class="progress"><div id="metaBar" style="width:0%"></div></div></div>
+</div>
+</div>
+</section>
+
+<section id="entradas" class="page">
+<div class="top"><div><h1>Entradas</h1><p>Registre suas vendas.</p></div></div>
+<div class="card"><div class="formgrid">
+<div><label for="eData">Data</label><input id="eData" type="date"></div>
+<div><label for="eCliente">Cliente</label><input id="eCliente" placeholder="Nome do cliente"></div>
+<div><label for="eProduto">Produto</label><select id="eProduto"></select></div>
+<div><label for="eQtd">Quantidade</label><input id="eQtd" type="number" min="1" step="1" value="1"></div>
+<div><label for="eValor">Valor unitário</label><input id="eValor" type="number" step=".01" min="0" placeholder="0,00"></div>
+<div><label for="ePag">Pagamento</label><select id="ePag"><option>Pix</option><option>Dinheiro</option><option>Cartão</option><option>Transferência</option></select></div>
+</div><br><button class="primary" onclick="addEntrada()">Adicionar venda</button></div>
+<div class="card" style="margin-top:16px"><table><thead><tr><th>Data</th><th>Cliente</th><th>Produto</th><th>Qtd.</th><th>Total</th><th>Pagamento</th><th></th></tr></thead><tbody id="entradasTable"></tbody></table></div>
+</section>
+
+<section id="saidas" class="page">
+<div class="top"><div><h1>Saídas</h1><p>Controle seus gastos.</p></div></div>
+<div class="card"><div class="formgrid">
+<div><label for="sData">Data</label><input id="sData" type="date"></div>
+<div><label for="sCat">Categoria</label><select id="sCat"><option>Ingredientes</option><option>Embalagens</option><option>Gás</option><option>Energia</option><option>Transporte</option><option>Marketing</option><option>Equipamentos</option><option>Outros</option></select></div>
+<div><label for="sDesc">Descrição</label><input id="sDesc" placeholder="Ex.: farinha de trigo"></div>
+<div><label for="sValor">Valor</label><input id="sValor" type="number" step=".01" min="0" placeholder="0,00"></div>
+<div><label for="sTipo">Tipo</label><select id="sTipo"><option>Variável</option><option>Fixa</option></select></div>
+</div><br><button class="primary" onclick="addSaida()">Adicionar saída</button></div>
+<div class="card" style="margin-top:16px"><table><thead><tr><th>Data</th><th>Categoria</th><th>Descrição</th><th>Tipo</th><th>Valor</th><th></th></tr></thead><tbody id="saidasTable"></tbody></table></div>
+</section>
+
+<section id="produtos" class="page">
+<div class="top"><div><h1>Produtos</h1><p>Cadastre preços e custos dos bolos.</p></div></div>
+<div class="card"><div class="formgrid">
+<div><label for="pNome">Produto</label><input id="pNome" placeholder="Ex.: Bolo de cenoura"></div>
+<div><label for="pCusto">Custo por unidade</label><input id="pCusto" type="number" step=".01" min="0"></div>
+<div><label for="pPreco">Preço de venda</label><input id="pPreco" type="number" step=".01" min="0"></div>
+</div><br><button class="primary" onclick="addProduto()">Cadastrar produto</button></div>
+<div class="card" style="margin-top:16px"><table><thead><tr><th>Produto</th><th>Custo</th><th>Preço</th><th>Lucro/un.</th><th>Margem</th><th></th></tr></thead><tbody id="produtosTable"></tbody></table></div>
+</section>
+
+<section id="perdas" class="page">
+<div class="top"><div><h1>Perdas</h1><p>Registre desperdícios e problemas de produção.</p></div></div>
+<div class="card"><div class="formgrid">
+<div><label for="lData">Data</label><input id="lData" type="date"></div>
+<div><label for="lMotivo">Motivo</label><select id="lMotivo"><option>Produto perdido</option><option>Ingrediente vencido</option><option>Erro de produção</option><option>Devolução</option><option>Outro</option></select></div>
+<div><label for="lDesc">Descrição</label><input id="lDesc" placeholder="O que aconteceu?"></div>
+<div><label for="lValor">Valor da perda</label><input id="lValor" type="number" step=".01" min="0"></div>
+</div><br><button class="primary" onclick="addPerda()">Registrar perda</button></div>
+<div class="card" style="margin-top:16px"><table><thead><tr><th>Data</th><th>Motivo</th><th>Descrição</th><th>Valor</th><th></th></tr></thead><tbody id="perdasTable"></tbody></table></div>
+</section>
+
+<section id="estoque" class="page">
+<div class="top"><div><h1>Estoque de Bolos</h1><p>Registre a produção e acompanhe as unidades disponíveis para venda.</p></div></div>
+<div class="card"><h3>Adicionar produção</h3><div class="formgrid">
+<div><label for="estProduto">Produto</label><select id="estProduto"></select></div>
+<div><label for="estQtdProd">Quantidade produzida</label><input id="estQtdProd" type="number" min="1" step="1" placeholder="Ex.: 10"></div>
+<div><label for="estMin">Estoque mínimo</label><input id="estMin" type="number" min="0" step="1" value="0"></div>
+</div><br><button class="primary" onclick="addProducao()">+ Registrar produção</button></div>
+<div class="card" style="margin-top:16px"><table><thead><tr><th>Produto</th><th>Produzido / Disponível</th><th>Estoque mínimo</th><th>Status</th><th></th></tr></thead><tbody id="estoqueTable"></tbody></table></div>
+</section>
+
+<section id="divisao" class="page">
+<div class="top"><div><h1>Divisão de lucro</h1><p>Defina como o lucro líquido será distribuído entre sócios, responsáveis ou reservas.</p></div></div>
+<div class="grid two">
+<div class="card">
+<h3>Adicionar participação</h3>
+<div class="formgrid" style="grid-template-columns:1fr 1fr">
+<div><label for="dNome">Nome / Destino</label><input id="dNome" placeholder="Ex.: Danilo ou Reserva da empresa"></div>
+<div><label for="dPercent">Percentual (%)</label><input id="dPercent" type="number" min="0.01" max="100" step=".01" placeholder="Ex.: 50"></div>
+</div><br><button class="primary" onclick="addDivisao()">Adicionar participação</button>
+</div>
+<div class="card">
+<h3>Resumo da divisão</h3>
+<div class="kpi-label">Lucro líquido disponível</div><div class="kpi-value green" id="dLucroDisponivel">R$ 0,00</div>
+<div class="metric-note" id="dResumoPercentual">0% distribuído • 100% restante</div>
+<div class="progress"><div id="dBar" style="width:0%"></div></div>
+</div>
+</div>
+<div class="card" style="margin-top:16px">
+<h3>Participações</h3>
+<table><thead><tr><th>Nome / Destino</th><th>Percentual</th><th>Valor estimado</th><th></th></tr></thead><tbody id="divisaoTable"></tbody></table>
+</div>
+<div class="card" style="margin-top:16px">
+<div class="kpi-label">Como funciona</div>
+<div class="metric-note">Cada participação recebe o percentual definido sobre o lucro líquido calculado pelo Catcake. O valor é atualizado automaticamente quando vendas, saídas ou perdas forem alteradas.</div>
+</div>
+</section>
+
+<section id="relatorios" class="page">
+<div class="top"><div><h1>Relatórios</h1><p>Resumo financeiro do período.</p></div></div>
+<div class="card"><h3>Resumo</h3><table><tbody id="reportTable"></tbody></table></div>
+</section>
+</main>
+</div>
+<footer style="position:fixed;right:22px;bottom:12px;color:#9a8d86;font-size:11px">Catcake • Gestão de Confeitaria</footer>
+
+<script>
+/* ---------- estado & armazenamento ---------- */
+const KEY = 'boloManagerData';
+let db;
+try{
+  db = JSON.parse(localStorage.getItem(KEY) || '{}');
+}catch(e){
+  console.warn('Dados salvos corrompidos — iniciando um novo banco de dados.', e);
+  db = {};
+}
+['entradas','saidas','produtos','perdas','estoque','divisao'].forEach(k => { db[k] = db[k] || []; });
+
+function save(){
+  try{
+    localStorage.setItem(KEY, JSON.stringify(db));
+  }catch(e){
+    console.error('Falha ao salvar no localStorage:', e);
+    alert('Não foi possível salvar os dados agora. Verifique o espaço de armazenamento do navegador (ex.: modo anônimo pode bloquear o armazenamento).');
+  }
+  render();
+}
+
+/* ---------- helpers ---------- */
+const money = v => new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(v || 0);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today = new Date().toISOString().slice(0,10);
+['eData','sData','lData'].forEach(id => document.getElementById(id).value = today);
+let financeChart, productsChart;
+
+/* ---------- navegação ---------- */
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id)?.classList.add('active');
+  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.page === id));
+  render();
+}
+
+/* ---------- ações: entradas ---------- */
+function addEntrada(){
+  const q = +eQtd.value || 0, v = +eValor.value || 0;
+  if(!eProduto.value || q <= 0 || v <= 0) return alert('Preencha produto, quantidade e valor.');
+  const item = db.estoque.find(x => x.nome === eProduto.value);
+  if(!item) return alert('Produza este bolo primeiro. Registre a quantidade na área Estoque.');
+  if((+item.qtd || 0) < q) return alert(`Estoque insuficiente. Disponível: ${item.qtd} unidade(s).`);
+  item.qtd -= q;
+  db.entradas.push({id:Date.now(), data:eData.value, cliente:eCliente.value || 'Não informado', produto:eProduto.value, qtd:q, valor:v*q, pag:ePag.value});
+  save();
+  eCliente.value=''; eProduto.value=''; eQtd.value=1; eValor.value='';
+}
+
+/* ---------- ações: saídas ---------- */
+function addSaida(){
+  const v = +sValor.value || 0;
+  if(v <= 0) return alert('Informe um valor válido.');
+  db.saidas.push({id:Date.now(), data:sData.value, cat:sCat.value, desc:sDesc.value || 'Sem descrição', valor:v, tipo:sTipo.value});
+  save();
+  sDesc.value=''; sValor.value='';
+}
+
+/* ---------- ações: produtos ---------- */
+function addProduto(){
+  const custo = +pCusto.value || 0, preco = +pPreco.value || 0;
+  if(!pNome.value || preco <= 0) return alert('Preencha o produto e o preço.');
+  db.produtos.push({id:Date.now(), nome:pNome.value, custo, preco});
+  save();
+  pNome.value=''; pCusto.value=''; pPreco.value='';
+}
+
+/* ---------- ações: perdas ---------- */
+function addPerda(){
+  const v = +lValor.value || 0;
+  if(v <= 0) return alert('Informe o valor da perda.');
+  db.perdas.push({id:Date.now(), data:lData.value, motivo:lMotivo.value, desc:lDesc.value || 'Sem descrição', valor:v});
+  save();
+  lDesc.value=''; lValor.value='';
+}
+
+/* ---------- ações: exclusão genérica ---------- */
+function del(type, id){
+  const item = db[type].find(x => x.id === id);
+  if(type === 'entradas' && item){
+    const est = db.estoque.find(x => x.nome === item.produto);
+    if(est) est.qtd = (+est.qtd || 0) + (+item.qtd || 0);
+  }
+  db[type] = db[type].filter(x => x.id !== id);
+  save();
+}
+
+/* ---------- meta mensal ---------- */
+function getMeta(){ return +(localStorage.getItem('catcakeMeta') || 0); }
+function setMeta(v){
+  try{ localStorage.setItem('catcakeMeta', v); }catch(e){ console.error(e); }
+}
+const metaInput = document.getElementById('metaMensal');
+metaInput.value = getMeta() || '';
+metaInput.addEventListener('change', () => { setMeta(+metaInput.value || 0); render(); });
+
+/* ---------- estoque ---------- */
+function populateEstoqueProdutos(){
+  const sel = document.getElementById('estProduto'); if(!sel) return;
+  const current = sel.value;
+  sel.innerHTML = db.produtos.length
+    ? '<option value="">Selecione um produto</option>' + db.produtos.map(p => `<option value="${esc(p.nome)}">${esc(p.nome)}</option>`).join('')
+    : '<option value="">Cadastre um produto primeiro</option>';
+  if([...sel.options].some(o => o.value === current)) sel.value = current;
+}
+function addProducao(){
+  const nome = estProduto.value, q = +estQtdProd.value || 0, min = +estMin.value || 0;
+  if(!nome || q <= 0) return alert('Selecione o produto e informe uma quantidade produzida.');
+  let item = db.estoque.find(x => x.nome === nome);
+  if(item){ item.qtd = (+item.qtd || 0) + q; item.min = min; }
+  else db.estoque.push({id:Date.now(), nome, qtd:q, min});
+  save();
+  estQtdProd.value='';
+}
+
+/* Produto disponível para venda (Entradas), alimentado pelo estoque */
+function populateEntradaProdutos(){
+  const sel = document.getElementById('eProduto'); if(!sel) return;
+  const current = sel.value;
+  const disponiveis = db.estoque.filter(x => (+x.qtd || 0) > 0);
+  sel.innerHTML = disponiveis.length
+    ? '<option value="">Selecione um produto</option>' + disponiveis.map(x => `<option value="${esc(x.nome)}">${esc(x.nome)} (${x.qtd} disponível)</option>`).join('')
+    : '<option value="">Nenhum produto em estoque</option>';
+  if([...sel.options].some(o => o.value === current)) sel.value = current;
+}
+
+/* ---------- divisão de lucro ---------- */
+function addDivisao(){
+  const nome = dNome.value.trim(), percentual = +dPercent.value || 0;
+  if(!nome || percentual <= 0 || percentual > 100) return alert('Informe um nome e um percentual entre 0,01 e 100.');
+  const usado = db.divisao.reduce((a,x) => a + x.percentual, 0);
+  if(usado + percentual > 100.0001) return alert('A soma das participações não pode ultrapassar 100%. Disponível: ' + Math.max(0,100-usado).toFixed(2) + '%.');
+  db.divisao.push({id:Date.now(), nome, percentual});
+  save();
+  dNome.value=''; dPercent.value='';
+}
+function renderDivisao(lucro){
+  const usado = db.divisao.reduce((a,x) => a + x.percentual, 0);
+  document.getElementById('dLucroDisponivel').textContent = money(lucro);
+  document.getElementById('dResumoPercentual').textContent = `${usado.toFixed(2)}% distribuído • ${Math.max(0,100-usado).toFixed(2)}% restante`;
+  document.getElementById('dBar').style.width = Math.min(usado,100) + '%';
+  document.getElementById('divisaoTable').innerHTML = db.divisao.length
+    ? db.divisao.map(x => `<tr><td>${esc(x.nome)}</td><td>${x.percentual.toFixed(2)}%</td><td>${money(lucro * x.percentual / 100)}</td><td><button onclick="del('divisao',${x.id})">🗑️</button></td></tr>`).join('')
+    : '<tr><td colspan="4" class="empty">Nenhuma participação cadastrada.</td></tr>';
+}
+
+/* ---------- métricas avançadas do dashboard ---------- */
+function advancedMetrics(){
+  const now = new Date(), ym = now.toISOString().slice(0,7);
+  const monthSales = db.entradas.filter(x => (x.data || '').slice(0,7) === ym);
+  const monthExpenses = db.saidas.filter(x => (x.data || '').slice(0,7) === ym);
+  const monthLosses = db.perdas.filter(x => (x.data || '').slice(0,7) === ym);
+  const monthFat = monthSales.reduce((a,x) => a + x.valor, 0);
+  const monthCost = monthSales.reduce((a,x) => {
+    const p = db.produtos.find(p => p.nome.toLowerCase() === x.produto.toLowerCase());
+    return a + (p ? p.custo * x.qtd : 0);
+  }, 0);
+  const totalUnits = monthSales.reduce((a,x) => a + x.qtd, 0);
+  const gross = monthFat - monthCost;
+  const fixed = monthExpenses.filter(x => (x.tipo || 'Variável') === 'Fixa').reduce((a,x) => a + x.valor, 0);
+  const avgContribution = totalUnits ? gross / totalUnits : 0;
+  const breakEvenUnits = avgContribution > 0 ? Math.ceil(fixed / avgContribution) : null;
+  const currentDay = now.getDate(), daysInMonth = new Date(now.getFullYear(), now.getMonth()+1, 0).getDate();
+  const forecast = currentDay > 0 ? (monthFat / currentDay) * daysInMonth : 0;
+
+  const allProductProfit = {}, sold = {};
+  db.entradas.forEach(x => {
+    sold[x.produto] = (sold[x.produto] || 0) + x.qtd;
+    const p = db.produtos.find(p => p.nome.toLowerCase() === x.produto.toLowerCase());
+    if(p) allProductProfit[x.produto] = (allProductProfit[x.produto] || 0) + (p.preco - p.custo) * x.qtd;
+  });
+  const bestProfit = Object.entries(allProductProfit).sort((a,b) => b[1]-a[1])[0];
+  const bestSold = Object.entries(sold).sort((a,b) => b[1]-a[1])[0];
+  const costPerCake = totalUnits ? monthCost / totalUnits : 0;
+  const lossPct = monthFat ? monthLosses.reduce((a,x) => a+x.valor, 0) / monthFat * 100 : 0;
+
+  document.getElementById('kLucroBruto').textContent = money(gross);
+  document.getElementById('kCustoBolo').textContent = money(costPerCake);
+  document.getElementById('kMaisLucrativo').textContent = bestProfit ? bestProfit[0] : '—';
+  document.getElementById('kMaisLucrativoSub').textContent = bestProfit ? money(bestProfit[1]) + ' de lucro' : 'Cadastre produtos';
+  document.getElementById('kMaisVendido').textContent = bestSold ? bestSold[0] : '—';
+  document.getElementById('kMaisVendidoSub').textContent = bestSold ? bestSold[1] + ' unidade(s)' : 'Registre vendas';
+  document.getElementById('kPontoEquilibrio').textContent = breakEvenUnits !== null ? breakEvenUnits + ' bolo(s)' : '—';
+  document.getElementById('kPrevisao').textContent = money(forecast);
+  document.getElementById('kTotalPerdas').textContent = money(monthLosses.reduce((a,x) => a+x.valor, 0));
+  document.getElementById('kPercentPerdas').textContent = lossPct.toFixed(1) + '% do faturamento do mês';
+
+  const meta = getMeta(), pct = meta ? Math.min(monthFat/meta*100, 100) : 0;
+  document.getElementById('metaTexto').textContent = meta
+    ? money(monthFat) + ' de ' + money(meta) + ' (' + (monthFat/meta*100).toFixed(1) + '%)'
+    : 'Defina uma meta para acompanhar o progresso.';
+  document.getElementById('metaBar').style.width = pct + '%';
+}
+
+/* ---------- render geral ---------- */
+function render(){
+  const fat = db.entradas.reduce((a,x) => a+x.valor, 0);
+  const desp = db.saidas.reduce((a,x) => a+x.valor, 0);
+  const perdas = db.perdas.reduce((a,x) => a+x.valor, 0);
+  const lucro = fat - desp - perdas;
+
+  kFaturamento.textContent = money(fat);
+  kDespesas.textContent = money(desp);
+  kPerdas.textContent = money(perdas);
+  kLucro.textContent = money(lucro);
+  kVendas.textContent = db.entradas.length;
+  kTicket.textContent = money(db.entradas.length ? fat/db.entradas.length : 0);
+  kMargem.textContent = (fat ? (lucro/fat*100) : 0).toFixed(1) + '%';
+  advancedMetrics();
+
+  entradasTable.innerHTML = db.entradas.length
+    ? db.entradas.map(x => `<tr><td>${esc(x.data)}</td><td>${esc(x.cliente)}</td><td>${esc(x.produto)}</td><td>${x.qtd}</td><td>${money(x.valor)}</td><td><span class="badge">${esc(x.pag)}</span></td><td><button onclick="del('entradas',${x.id})">🗑️</button></td></tr>`).join('')
+    : '<tr><td colspan="7" class="empty">Nenhuma venda cadastrada.</td></tr>';
+
+  saidasTable.innerHTML = db.saidas.length
+    ? db.saidas.map(x => `<tr><td>${esc(x.data)}</td><td>${esc(x.cat)}</td><td>${esc(x.desc)}</td><td>${money(x.valor)}</td><td><button onclick="del('saidas',${x.id})">🗑️</button></td></tr>`).join('')
+    : '<tr><td colspan="6" class="empty">Nenhuma saída cadastrada.</td></tr>';
+
+  produtosTable.innerHTML = db.produtos.length
+    ? db.produtos.map(x => {
+        const l = x.preco - x.custo, m = x.preco ? l/x.preco*100 : 0;
+        return `<tr><td>${esc(x.nome)}</td><td>${money(x.custo)}</td><td>${money(x.preco)}</td><td>${money(l)}</td><td>${m.toFixed(1)}%</td><td><button onclick="del('produtos',${x.id})">🗑️</button></td></tr>`;
+      }).join('')
+    : '<tr><td colspan="6" class="empty">Nenhum produto cadastrado.</td></tr>';
+
+  perdasTable.innerHTML = db.perdas.length
+    ? db.perdas.map(x => `<tr><td>${esc(x.data)}</td><td>${esc(x.motivo)}</td><td>${esc(x.desc)}</td><td>${money(x.valor)}</td><td><button onclick="del('perdas',${x.id})">🗑️</button></td></tr>`).join('')
+    : '<tr><td colspan="5" class="empty">Nenhuma perda registrada.</td></tr>';
+
+  reportTable.innerHTML = `<tr><td>Faturamento total</td><td>${money(fat)}</td></tr><tr><td>Despesas</td><td>${money(desp)}</td></tr><tr><td>Perdas</td><td>${money(perdas)}</td></tr><tr><td><b>Lucro líquido</b></td><td><b>${money(lucro)}</b></td></tr><tr><td>Margem líquida</td><td>${fat?(lucro/fat*100).toFixed(1):0}%</td></tr>`;
+
+  populateEstoqueProdutos();
+  populateEntradaProdutos();
+  if(document.getElementById('estoqueTable')){
+    const e = db.estoque || [];
+    estoqueTable.innerHTML = e.length
+      ? e.map(x => {
+          const baixo = (+x.qtd || 0) <= (+x.min || 0);
+          return `<tr><td>${esc(x.nome)}</td><td><b>${x.qtd || 0}</b> unidade(s)</td><td>${x.min || 0}</td><td><span class="badge" style="background:${baixo?'#fde8e8':'#e8f5ee'};color:${baixo?'#b42318':'#027a48'}">${baixo?'⚠ Repor / Produzir':'✓ Disponível'}</span></td><td><button onclick="del('estoque',${x.id})">🗑️</button></td></tr>`;
+        }).join('')
+      : '<tr><td colspan="5" class="empty">Nenhum bolo produzido no estoque.</td></tr>';
+  }
+
+  renderDivisao(lucro);
+  drawCharts();
+}
+
+/* ---------- gráficos ---------- */
+function drawCharts(){
+  const months = {};
+  db.entradas.forEach(x => { const m = (x.data||'').slice(0,7) || 'Sem data'; months[m] = months[m] || {f:0,d:0}; months[m].f += x.valor; });
+  db.saidas.forEach(x => { const m = (x.data||'').slice(0,7) || 'Sem data'; months[m] = months[m] || {f:0,d:0}; months[m].d += x.valor; });
+  let labels = Object.keys(months).sort();
+  if(!labels.length) labels = ['Sem dados'];
+  if(financeChart) financeChart.destroy();
+  financeChart = new Chart(document.getElementById('financeChart'), {
+    type: 'bar',
+    data: { labels, datasets: [
+      { label:'Faturamento', data: labels.map(x => months[x]?.f || 0) },
+      { label:'Despesas', data: labels.map(x => months[x]?.d || 0) }
+    ]},
+    options: { responsive:true, maintainAspectRatio:false }
+  });
+
+  const prod = {};
+  db.entradas.forEach(x => prod[x.produto] = (prod[x.produto]||0) + x.qtd);
+  const pl = Object.keys(prod), pv = pl.map(x => prod[x]);
+  if(productsChart) productsChart.destroy();
+  productsChart = new Chart(document.getElementById('productsChart'), {
+    type: 'doughnut',
+    data: { labels: pl.length ? pl : ['Sem vendas'], datasets: [{ data: pv.length ? pv : [1] }] },
+    options: { responsive:true, maintainAspectRatio:false }
+  });
+}
+
+render();
+</script>
+</body>
+</html>
